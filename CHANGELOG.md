@@ -2,6 +2,30 @@
 
 Newest first. These version numbers match the [releases page](https://github.com/hardlysleeping/xExtension-HiddenCategories/releases).
 
+**1.5.22** — the controls are redrawn to match the reader they were modelled on.
+
+Visual only: no behaviour, no settings, no storage, and nothing to migrate.
+
+- The row above the sidebar is now one glass band: a 26 px slab, each control a seat inside it,
+  and the seat that is filtering takes its own tone as glass (a background at 11% with a 1px ring
+  in the same colour). Which seat is lit is the reader's own rule — the eye is lit whenever the
+  view has left the plain one.
+- Tone carries the meaning: hidden is red, the lock is amber, and unlock is green. The accent
+  orange is reserved for the one button that saves.
+- The `HIDDEN` tag is a filled pill (4 px corners, 9.5 px uppercase) instead of an outlined box,
+  the same shape as the reader's state badge. Tagged rows only give up their right corner to the
+  unread count when they actually have one.
+- The settings page follows: quiet hairline buttons, filled pills for state, the accent on Save.
+  The mode badge beside the section row is tinted amber when Strict is writing to the feeds.
+- **The bar over the stream in the "only" view is gone.** The sidebar row already carries the
+  count and the mode badge, so the bar only repeated it — and it pushed the first article down.
+- Fixed while looking: the Hidden row's own list expanded to a zero-height box, because core
+  collapses any `.tree-folder-items` without `.active` and this list is opened by the extension's
+  own class. It now clears that rule.
+
+The illustrations in this README (`docs/eye-*.svg`, `docs/lock-button.svg`, `docs/hidden-tag.svg`)
+are redrawn to the same shapes, and there are three screenshots of the result.
+
 **1.5.21** — the state store can no longer be thrown away for a reason that is not corruption.
 
 The store rotated itself aside and started empty whenever opening it threw *anything*: `busy_timeout` was set after the journal-mode switch, so a second request arriving while the first was writing could fail `PRAGMA journal_mode=WAL` with "database is locked", and that one transient error was treated as a corrupt file. On a live instance this wiped 1516 hidden categories and the passcode in one page load, and the file it set aside was completely intact.

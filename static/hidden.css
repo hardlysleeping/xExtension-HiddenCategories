@@ -14,7 +14,40 @@
  * If this file fails to load, everything stays visible and the page still
  * works. If hidden.js fails to load, the attribute is never set and nothing
  * hides. Neither case breaks the page.
+ *
+ * LOOK
+ * ----
+ * The chrome (the row above the tree, the tags on category rows, the banner,
+ * the settings rows) is drawn in the same system as the HardlyReader app:
+ *
+ *   - three tones carry the meaning — hidden red, pinned blue, and an amber
+ *     lock that closes towards orange, with green for unlocking;
+ *   - a control with a state wears its tone as GLASS: an 11% wash plus a 1px
+ *     ring in the same tone, never a grey fill;
+ *   - labels are 9px uppercase with .05em tracking; tags are filled pills, not
+ *     outlined boxes;
+ *   - the row above the tree is one slab — 11px radius, 2px padding, a hairline
+ *     and a top highlight — and the collapser is a quiet caret bar, not a
+ *     bordered strip.
+ *
+ * Every surface is mixed from currentColor or a tone over the theme's own
+ * background, so the same rules hold on a light and on a dark FreshRSS theme.
+ * The palette lives in one place below; the sibling Pinned Categories extension
+ * declares the same tokens, so the two rows read as one band.
  */
+
+:root {
+	--hr-tone-hidden: #e5484d;
+	--hr-tone-pinned: #0078e0;
+	--hr-tone-lock-open: #e6b93f;
+	--hr-tone-lock-closed: #f08c2e;
+	--hr-tone-unlock: #3fbf6f;
+	/* the line a slab or a card is drawn with, on either theme */
+	--hr-edge: color-mix(in srgb, currentColor 11%, transparent);
+	/* the app's accent, used only for a primary action (a card's Save) */
+	--hr-accent: #ff6900;
+	--hr-accent-ink: #1c1005;
+}
 
 /* ---- sidebar: hidden categories leave the tree -------------------------
  * These rules use the ids FreshRSS already puts on the tree
@@ -47,24 +80,58 @@ html[data-hc-mode="hide"] .hc-stream-out {
  * The stream is unfiltered in this state too (see markStream), so these rows
  * are simply part of the list again — tinted so you can tell which ones you
  * had hidden, but not treated as special or dimmed into unreadability.
+ *
+ * The tint is the red the app gives a hidden row, not a separate green: one
+ * colour means "hidden" everywhere it is shown.
  */
 html[data-hc-view="revealed"] li.tree-folder.category[data-hc-hidden="1"] {
 	opacity: 0.9;
 }
 html[data-hc-view="revealed"] li.tree-folder.category[data-hc-hidden="1"] > .tree-folder-title {
-	color: #5cc46a;
+	color: var(--hr-tone-hidden);
+}
+
+/* ---- the tag: a filled pill, the way the app draws a state ------------
+ * Same shape as the "ENFORCED" badge in the reader: solid wash, 4px corners,
+ * 9.5px uppercase, no border. It reads as a label on the row rather than as a
+ * control beside it.
+ *
+ * The row has to make room for it. FreshRSS gives the name `.title` a 100%
+ * width and hangs the unread count off the row's right edge with an absolutely
+ * positioned `::after`, so a pill drawn after the name lands underneath that
+ * count and gets clipped to a sliver. The tagged row becomes a flex line —
+ * caret, name, pill — and keeps its right corner free for the count.
+ */
+li.tree-folder.category[data-hc-hidden="1"] > .tree-folder-title {
+	display: flex;
+	align-items: center;
+	gap: 0.35em;
+}
+/* The theme's unread bubble is pinned 0.75rem off the sidebar's edge and is
+ * about 2.8em wide, so only a row that actually draws a count has to give up
+ * that corner; a row with nothing unread keeps its full width for the name. */
+li.tree-folder.category[data-hc-hidden="1"][data-unread]:not([data-unread="0"]) > .tree-folder-title {
+	padding-right: 4.1em;
+}
+li.tree-folder.category[data-hc-hidden="1"] > .tree-folder-title > .title {
+	flex: 1 1 auto;
+	width: auto;
+	min-width: 0;
 }
 html[data-hc-view="revealed"] li.tree-folder.category[data-hc-hidden="1"] > .tree-folder-title::after,
 html[data-hc-view="only"] li.tree-folder.category[data-hc-hidden="1"] > .tree-folder-title::after {
 	content: "hidden";
-	font-size: 0.62em;
+	font-size: 9.5px;
+	font-weight: 500;
+	line-height: 1.5;
 	text-transform: uppercase;
-	letter-spacing: 0.05em;
-	opacity: 0.7;
+	letter-spacing: 0.06em;
 	margin-left: 0.45em;
-	padding: 0 0.3em;
-	border: 1px solid currentColor;
-	border-radius: 3px;
+	padding: 0 6px;
+	border: 0;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--hr-tone-hidden) 20%, transparent);
+	color: var(--hr-tone-hidden);
 	vertical-align: middle;
 }
 
@@ -86,39 +153,13 @@ html[data-hc-view="only"] li.tree-folder.category[data-hc-hidden="1"] {
 	font-weight: 600;
 }
 
-/* the banner that says the stream is filtered, and gets you out */
-.hc-banner {
-	display: flex;
-	align-items: center;
-	gap: 0.6em;
-	margin: 0 0 0.6em;
-	padding: 0.45em 0.75em;
-	border-radius: 6px;
-	font-size: 0.92em;
-	background: rgba(120, 120, 120, 0.13);
-	border-left: 3px solid currentColor;
-	opacity: 0.9;
-}
-.hc-banner button {
-	margin-left: auto;
-	cursor: pointer;
-	font: inherit;
-	padding: 0.15em 0.6em;
-	border-radius: 4px;
-	border: 1px solid rgba(128, 128, 128, 0.45);
-	background: transparent;
-	color: inherit;
-}
-.hc-banner button:hover {
-	background: rgba(128, 128, 128, 0.18);
-}
-
-/* ---- the one button, above the sidebar tree ---------------------------
- * The bar itself is shared ground (see .rs-bar-row below): it is created by
- * whichever extension gets there first and every control appends into it.
+/* ---- the row above the sidebar tree ----------------------------------
+ * One slab, shared with every sibling extension that appends a control into it
+ * (see .rs-bar-row): 2px of padding so each seat's ring follows the slab's own
+ * curve one step inside its edge, and a 2px gap between seats.
  */
 .rs-bar {
-	padding: 0.35em 0.6em 0.45em;
+	padding: 0.35em 0.6em 0.3em;
 }
 
 /* ---- the curtain: one switch collapses the row above the tree --------
@@ -135,75 +176,98 @@ html[data-hc-view="only"] li.tree-folder.category[data-hc-hidden="1"] {
  * The hide rule names no extension: it hides the bar's children generically,
  * so a sibling's button collapses with ours and its code is never touched.
  * State lives on <html data-hc-bar>, set by hidden.js before the bar exists.
+ *
+ * Drawn as the app draws its own fold handle: a low, full-width bar with a
+ * single 11px chevron on its centre line, no border. Open points up, closed
+ * points down, so the arrow always describes what a press will do.
  */
 .hc-bar-toggle {
 	cursor: pointer;
 	font: inherit;
-	font-size: 0.9em;
-	line-height: 1;
 	padding: 0;
-	/* a full-width strip, not a small square: same height as before, but the
-	 * whole line is the tap target and the caret sits at its LEFT edge, in
-	 * line with the buttons below it. */
+	margin: 0 0 0.2em;
 	width: 100%;
-	min-height: 1.5em;
-	/* a hair of air between the strip and the row beneath it, so the two do
-	 * not read as one stacked control */
-	margin: 0 0 0.35em;
-	border-radius: 5px;
-	border: 1px solid rgba(128, 128, 128, 0.3);
-	background: transparent;
+	height: 11px;
+	min-height: 0;
+	border: 0;
+	border-radius: 6px;
+	background: none;
 	color: inherit;
-	/* quiet by default: the switch is a way in, not an announcement */
 	opacity: 0.45;
 	display: flex;
 	align-items: center;
-	justify-content: flex-start;
-	text-align: left;
+	justify-content: center;
+	transition: opacity 0.14s ease, background-color 0.14s ease;
 }
 .hc-bar-toggle:hover,
 .hc-bar-toggle:focus-visible {
 	opacity: 1;
-	background: rgba(128, 128, 128, 0.16);
+	background: color-mix(in srgb, currentColor 8%, transparent);
 }
 .hc-bar-toggle .hc-caret {
-	font-size: 0.8em;
-	line-height: 1;
+	display: block;
+	width: 11px;
+	height: 11px;
+	transition: transform 0.15s ease;
+}
+html[data-hc-bar="open"] .hc-bar-toggle .hc-caret {
+	transform: rotate(180deg);
 }
 html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 	display: none !important;
 }
-.hc-view-btn {
-	width: 100%;
-	cursor: pointer;
-	font: inherit;
-	font-size: 0.88em;
-	padding: 0.35em 0.6em;
-	border-radius: 5px;
-	border: 1px solid rgba(128, 128, 128, 0.4);
-	background: rgba(128, 128, 128, 0.1);
-	color: inherit;
-	text-align: left;
+
+/* ---- a seat ----------------------------------------------------------
+ * One control in the shared row. Transparent by default so the slab shows
+ * through; a seat that carries a state wears its tone as glass instead of a
+ * grey fill. Labels are the app's: 9px, uppercase, tracked.
+ */
+.hc-view-btn,
+.hc-lock-btn,
+.hc-unlock-btn {
+	--tone: currentColor;
 	display: flex;
 	align-items: center;
-	gap: 0.5em;
+	gap: 0.4em;
+	min-height: 26px;
+	padding: 2px 6px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: var(--tone);
+	font: inherit;
+	font-size: 0.7em;
+	line-height: 1.1;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	cursor: pointer;
+	transition: background-color 0.14s ease, color 0.14s ease,
+		box-shadow 0.14s ease, transform 0.08s ease;
+}
+.hc-view-btn {
+	width: 100%;
+	text-align: left;
+	/* the default view says nothing is being filtered: quiet ink, like the
+	 * app's own eye when it hides */
+	opacity: 0.62;
 }
 .hc-view-btn .hc-ico {
 	display: inline-flex;
 	flex: 0 0 auto;
-	width: 1.15em;
-	height: 1.15em;
+	width: 13px;
+	height: 13px;
 }
-/* the eye is green: it is the "show/hide what is hidden" control.
- * The closed state keeps the colour but dimmer, reading as "off". */
-.hc-view-btn .hc-ico {
-	color: #5cc46a;
-}
-.hc-view-btn .hc-ico svg {
+.hc-view-btn .hc-ico svg,
+.hc-lock-btn svg,
+.hc-lock-ico svg {
 	width: 100%;
 	height: 100%;
 	display: block;
+	fill: none;
 	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
 .hc-view-btn .hc-txt {
 	overflow: hidden;
@@ -212,7 +276,7 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 	 * "Just" / "Hidden". Word-breaking is deliberately left normal, so it can
 	 * only break at those spans and never mid-word ("Hidde" / "n"). */
 	white-space: normal;
-	line-height: 1.15;
+	line-height: 1.2;
 	text-align: left;
 	overflow-wrap: normal;
 	word-break: normal;
@@ -220,37 +284,93 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 .hc-view-btn .hc-w {
 	display: inline;
 }
-.hc-view-btn[data-hc-state="hidden"] .hc-ico {
-	opacity: 0.65;
-}
-.hc-view-btn:hover {
-	background: rgba(128, 128, 128, 0.2);
-}
+/* A state, as glass: the tone at 11% with a 1px ring in the same tone. Which
+ * state takes it is the app's own rule (`SidebarBand.svelte`):
+ * `class:on={reader.hiddenView !== "hidden"}` — the eye is lit whenever the
+ * view has left the plain one, and the plain one ("Hidden") is quiet ink.
+ */
 .hc-view-btn[data-hc-state="revealed"] {
-	border-color: rgba(92, 196, 106, 0.65);
+	--tone: var(--hr-tone-hidden);
+	opacity: 1;
+	background: color-mix(in srgb, var(--tone) 11%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 32%, transparent);
 }
+/* "only" narrows the list to one thing, so the tone lifts towards white and
+ * the ring with it — subtle, because the word under the glyph already says it */
 .hc-view-btn[data-hc-state="only"] {
-	border-color: rgba(255, 190, 90, 0.75);
-	background: rgba(255, 190, 90, 0.14);
-	font-weight: 600;
+	--tone: color-mix(in srgb, var(--hr-tone-hidden) 68%, #fff);
+	opacity: 1;
+	background: color-mix(in srgb, var(--hr-tone-hidden) 14%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hr-tone-hidden) 46%, transparent);
+}
+/* hover lifts a seat in its OWN tone: the glass takes more of the colour and
+ * the ring brightens, so the light in the pane changes rather than a grey
+ * overlay landing on it */
+.hc-view-btn:hover:not(:disabled),
+.hc-lock-btn:hover:not(:disabled) {
+	opacity: 1;
+	background: color-mix(in srgb, var(--tone) 20%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 52%, transparent);
+}
+/* pressed: the seat takes the tone, so the click is answered on the frame the
+ * pointer goes down */
+.hc-view-btn:active:not(:disabled),
+.hc-lock-btn:active:not(:disabled) {
+	transform: scale(0.97);
+	background: color-mix(in srgb, var(--tone) 30%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 74%, transparent);
+}
+.hc-view-btn:disabled,
+.hc-lock-btn:disabled {
+	opacity: 0.4;
+	cursor: default;
 }
 
-/* the folder's open state: a class, not an inline style, so a theme rule
- * cannot override it and the toggle cannot fight the theme's own .active */
+/* The folder's open state: a class, not an inline style, so a theme rule
+ * cannot override it and the toggle cannot fight the theme's own .active.
+ *
+ * `display` alone is not enough: core collapses a folder with
+ * `.aside_feed .tree-folder-items:not(.active) { max-height: 0; overflow:
+ * hidden }`, and this list never carries `.active` (it is opened by our own
+ * class, not by core's script). With only `display: block` the row expanded to
+ * a list of zero height — a disclosure that appeared to do nothing. */
 #hc-hidden-tree .tree-folder-items.hc-open {
 	display: block;
+	max-height: none;
+	overflow: visible;
 }
 
 /* ---- the sidebar "Hidden (N)" section ---------------------------------
  * A normal .tree-folder so themes and collapse state apply to it unchanged.
  * Its children are categories, not feeds.
  */
+/* The section row is a flex line, like a tagged category row: caret, label,
+ * count, then the mode badge at the end. Without this the theme's `.title`
+ * takes 100% of the row and the badge drops to a second line under it. */
+.hc-tree > .tree-folder-title {
+	display: flex;
+	align-items: center;
+	gap: 0.4em;
+}
+.hc-tree > .tree-folder-title > .title {
+	flex: 1 1 auto;
+	width: auto;
+	min-width: 0;
+}
+/* This row counts itself in .hc-row-num. FreshRSS hangs the unread bubble off
+ * `.title` with `content: attr(data-unread)`, and our title has no such
+ * attribute, so the theme would draw the bubble empty — a blank badge beside
+ * the count. */
+#hc-hidden-tree > .tree-folder-title > .title::after {
+	content: none;
+}
 /* the row's own text: "Hidden" and the count, spaced by the theme's own
  * label styling. Split in two spans so the count can be dropped without
  * leaving a dangling word or a stray separator. */
 .hc-tree > .tree-folder-title .hc-row-label,
 .hc-tree > .tree-folder-title .hc-row-num {
 	vertical-align: middle;
+	flex: 0 0 auto;
 }
 .hc-tree > .tree-folder-title .hc-row-num {
 	margin-left: 0.4em;
@@ -260,6 +380,8 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 	display: flex;
 	align-items: center;
 	gap: 0.35em;
+	/* sit under the row's own label rather than flush against the sidebar edge */
+	padding-left: 0.5em;
 }
 .hc-tree .hc-item .hc-name {
 	flex: 1 1 auto;
@@ -272,30 +394,100 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 	font-size: 0.85em;
 	white-space: nowrap;
 }
+/* the way back out of the set: a small square seat in the tone the row wears */
 .hc-tree .hc-unhide {
+	--tone: var(--hr-tone-hidden);
 	flex: 0 0 auto;
 	cursor: pointer;
 	line-height: 1;
-	padding: 0 0.35em;
+	padding: 2px 4px;
 	border: 0;
+	border-radius: 6px;
 	background: transparent;
-	color: inherit;
-	opacity: 0.5;
-	font-size: 1.05em;
+	color: var(--tone);
+	opacity: 0.55;
+	font-size: 1em;
 }
 .hc-tree .hc-unhide:hover,
 .hc-tree .hc-unhide:focus-visible {
 	opacity: 1;
+	background: color-mix(in srgb, var(--tone) 18%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 32%, transparent);
 }
+/* the mode pill on the section row: filled, like every other state label */
 .hc-chip {
-	font-size: 0.7em;
+	--tone: currentColor;
+	font-size: 9.5px;
+	font-weight: 500;
+	line-height: 1.5;
 	text-transform: uppercase;
-	letter-spacing: 0.04em;
-	padding: 0.05em 0.4em;
-	border-radius: 3px;
-	background: rgba(128, 128, 128, 0.22);
+	letter-spacing: 0.06em;
+	padding: 0 6px;
+	border-radius: 4px;
+	background: color-mix(in srgb, var(--tone) 15%, transparent);
+	color: var(--tone);
 	opacity: 0.85;
 	white-space: nowrap;
+	flex: 0 0 auto;
+}
+/* Strict writes the visibility to your feeds, so its badge takes the strong
+ * amber the app gives a closed lock; "visual" writes nothing and stays ink.
+ * The tone is mixed towards currentColor so it keeps its contrast on a light
+ * theme as well as a dark one. */
+.hc-chip[data-hc-chip="strict"] {
+	--tone: color-mix(in srgb, var(--hr-tone-lock-closed) 78%, currentColor);
+	opacity: 1;
+}
+
+/* ---- the settings page's buttons --------------------------------------
+ * Core's .btn is a grey box with core's blue for .btn-important. On this page
+ * a button is one of two things: a quiet control (hairline ring, no fill) or
+ * the one action that saves the card (the app's accent, filled). White on
+ * this orange measures 1.9:1, so the ink on it is near-black.
+ */
+.hidden-categories .btn {
+	font: inherit;
+	font-size: 0.8em;
+	line-height: 1.2;
+	padding: 5px 10px;
+	margin: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: inherit;
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent);
+	cursor: pointer;
+	vertical-align: middle;
+}
+.hidden-categories .btn:hover:not(:disabled) {
+	background: color-mix(in srgb, currentColor 9%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent);
+}
+.hidden-categories .btn:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+.hidden-categories .btn.btn-important {
+	background: var(--hr-accent);
+	color: var(--hr-accent-ink);
+	font-weight: 600;
+	padding: 6px 12px;
+	box-shadow: inset 0 -1px 0 color-mix(in srgb, #000 22%, transparent);
+}
+.hidden-categories .btn.btn-important:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--hr-accent) 86%, #fff);
+	box-shadow: inset 0 -1px 0 color-mix(in srgb, #000 22%, transparent);
+}
+
+/* the row under the display card: quiet buttons side by side. Core's .btn
+ * carried its own margin; the restyled button does not, so space the row here
+ * instead of letting "Show everything" touch the sentence beside it. */
+.hc-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5em;
+	margin-top: 0.9em;
 }
 
 /* ---- subscription management: Hide button in each category box ------- */
@@ -313,13 +505,25 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 	min-height: 0;
 	line-height: 1.2;
 	margin-left: 0.5em;
-	font-size: 0.8em;
-	padding: 0.1em 0.6em;
+	font-size: 0.72em;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	padding: 3px 8px;
+	border-radius: 7px;
+	border: 1px solid var(--hr-edge);
+	background: transparent;
 	vertical-align: middle;
 }
+.hc-sub-btn:hover {
+	background: color-mix(in srgb, var(--hr-tone-hidden) 16%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hr-tone-hidden) 32%, transparent);
+}
+/* hidden: the button wears the hidden tone as glass, like the sidebar seat */
 .hc-sub-btn.hc-sub-on {
-	border-color: rgba(120, 175, 255, 0.7);
-	font-weight: 600;
+	color: var(--hr-tone-hidden);
+	background: color-mix(in srgb, var(--hr-tone-hidden) 14%, transparent);
+	border-color: transparent;
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hr-tone-hidden) 40%, transparent);
 }
 
 .hc-lock-btn.hc-lock-btn-wide {
@@ -327,22 +531,24 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 	gap: 0.45em;
 	justify-content: center;
 	width: 100%;
-	padding: 0.35em 0.6em;
-	font: inherit;
-	font-size: 0.88em;
+	font-size: 0.7em;
 }
 
 /* ---- the lock: button row, unlock form, settings card -----------------
  * THE SHARED ROW. Nothing here names another extension: the row sizes its
  * children generically, so one control takes the whole width and two split
  * it evenly with the gap between them. That gap is also what keeps two
- * different-purpose buttons from being a misclick apart. Widened from
- * 0.35em for exactly that reason.
+ * different-purpose buttons from being a misclick apart.
  */
 .rs-bar-row {
 	display: flex;
 	align-items: stretch;
-	gap: 0.5em;
+	gap: 2px;
+	padding: 2px;
+	border: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+	border-radius: 11px;
+	background: color-mix(in srgb, currentColor 5%, transparent);
+	box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
 }
 /* the generic sizing rule: every direct control in a shared row grows
  * equally. One child -> full width (unchanged look when this extension is
@@ -358,20 +564,21 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
  * share and split it again, leaving our eye narrower than a sibling's button.
  *
  * CASCADE NOTE: the lock rules below (.rs-bar-row > .hc-lock-btn and the
- * .hc-lock-btn base rule at the end of this block) are specificity 0-2-0 vs
- * 0-1-0, so this file's order matters. Keep this rule above the base
- * .hc-lock-btn rule or the lock silently goes back to its natural width. */
+ * .hc-lock-btn base rule) are specificity 0-2-0 vs 0-1-0, so this file's
+ * order matters. Keep this rule above the base seat rule or the lock
+ * silently goes back to its natural width.
+ */
 .rs-bar-row > .hc-view-btn {
 	flex: 1 1 0;
 	min-width: 0;
 }
-/* The lock is icon-only, so it keeps its natural width. Three labelled
- * buttons cannot fit one 265px row: at an equal third each gets ~85px, which
- * is not enough for a glyph plus a word, so labels elided. Giving the key its
- * own narrow column hands ~25px back to the two labelled buttons, which is
- * what lets "Hidden" and "Mixed" fit whole. */
+/* The lock is icon-only, so it keeps its natural width — but a bare glyph in
+ * a 26px box read as a sliver beside two labelled seats, so it takes a
+ * square-ish 44px of its own, the size of the thing it sits between. */
 .rs-bar-row > .hc-lock-btn {
 	flex: 0 0 auto;
+	min-width: 44px;
+	justify-content: center;
 }
 /* ...but the wide lock (shown when nothing is hidden yet) carries the word
  * "Lock" and must take a column like any other labelled control. */
@@ -388,70 +595,93 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 	min-width: 0;
 }
 .hc-lock-btn {
+	/* open tone; the locked state below is the closed one */
+	--tone: var(--hr-tone-lock-open);
 	flex: 0 0 auto;
 	cursor: pointer;
-	padding: 0 0.45em;
-	border-radius: 5px;
-	border: 1px solid rgba(128, 128, 128, 0.4);
-	background: rgba(128, 128, 128, 0.1);
-	color: inherit;
+	padding: 2px 6px;
+	border-radius: 8px;
+	border: 0;
+	background: color-mix(in srgb, var(--tone) 11%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 32%, transparent);
+	color: var(--tone);
 	display: inline-flex;
 	align-items: center;
+	justify-content: center;
 }
-.hc-lock-btn svg,
-.hc-lock-ico svg {
-	width: 1.05em;
-	height: 1.05em;
-	display: block;
-}
-/* the lock is red: it is the "stop this" control */
-.hc-lock-btn {
-	color: #e06c5a;
+.hc-lock-btn svg {
+	width: 13px;
+	height: 13px;
 }
 .hc-lock-ico {
-	color: #e06c5a;
+	color: var(--hr-tone-lock-closed);
 }
-.hc-lock-btn:hover {
-	background: rgba(128, 128, 128, 0.22);
-}
-/* locked: the eye is replaced by the unlock form, in the same place */
+/* locked: the eye is replaced by the unlock form, in the same place. The key
+ * and the field wear the closed tone; the submit is the one thing that gets
+ * you back in, so it wears the unlock green. */
 .hc-unlock {
 	display: flex;
 	align-items: center;
-	gap: 0.35em;
+	gap: 4px;
 	width: 100%;
 }
 .hc-unlock .hc-lock-ico {
 	flex: 0 0 auto;
 	display: inline-flex;
-	opacity: 0.8;
+	width: 13px;
+	height: 13px;
+	opacity: 0.9;
 }
 .hc-unlock .hc-code {
 	flex: 1 1 auto;
 	min-width: 0;
 	font: inherit;
-	font-size: 0.85em;
-	padding: 0.3em 0.5em;
-	border-radius: 4px;
-	border: 1px solid rgba(128, 128, 128, 0.5);
-	background: rgba(0, 0, 0, 0.12);
+	font-size: 0.8em;
+	padding: 4px 7px;
+	border-radius: 8px;
+	border: 1px solid color-mix(in srgb, var(--hr-tone-lock-closed) 45%, transparent);
+	background: color-mix(in srgb, currentColor 6%, transparent);
 	color: inherit;
+	letter-spacing: 0.18em;
+}
+.hc-unlock .hc-code::placeholder {
+	letter-spacing: 0.04em;
+	opacity: 0.6;
+}
+.hc-unlock .hc-code:focus-visible {
+	outline: 2px solid var(--hr-tone-lock-closed);
+	outline-offset: 1px;
 }
 .hc-unlock-btn {
 	flex: 0 0 auto;
-	cursor: pointer;
-	font: inherit;
-	font-size: 0.8em;
-	padding: 0.3em 0.6em;
-	border-radius: 4px;
-	border: 1px solid rgba(128, 128, 128, 0.5);
-	background: rgba(128, 128, 128, 0.15);
-	color: inherit;
+	justify-content: center;
+	--tone: var(--hr-tone-unlock);
+	font-size: 0.7em;
+	padding: 4px 8px;
+	border-radius: 8px;
+	border: 0;
+	background: color-mix(in srgb, var(--tone) 12%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 34%, transparent);
+	color: var(--tone);
 }
+.hc-unlock-btn:hover {
+	background: color-mix(in srgb, var(--tone) 22%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 55%, transparent);
+}
+/* a thumb is not a cursor */
+@media (pointer: coarse) {
+	.hc-view-btn,
+	.hc-lock-btn,
+	.hc-unlock-btn {
+		min-height: 34px;
+	}
+}
+
 .hc-lock-card {
 	padding: 0.5em 0.6em;
-	border: 1px solid rgba(128, 128, 128, 0.28);
-	border-radius: 6px;
+	border: 1px solid var(--hr-edge);
+	border-radius: 10px;
+	background: color-mix(in srgb, currentColor 4%, transparent);
 }
 .hc-lock-form {
 	display: flex;
@@ -463,10 +693,10 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 .hc-lock-form .hc-passcode {
 	font: inherit;
 	font-size: 0.95em;
-	padding: 0.3em 0.5em;
-	border-radius: 4px;
-	border: 1px solid rgba(128, 128, 128, 0.5);
-	background: rgba(0, 0, 0, 0.12);
+	padding: 4px 7px;
+	border-radius: 8px;
+	border: 1px solid color-mix(in srgb, var(--hr-tone-lock-closed) 45%, transparent);
+	background: color-mix(in srgb, currentColor 6%, transparent);
 	color: inherit;
 	/* the passcode is at most six digits, so the field is sized for six
 	 * digits: wide enough to see them, narrow enough not to advertise that it
@@ -509,14 +739,15 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 	gap: 0.7em;
 	margin-top: 0.55em;
 	padding-top: 0.55em;
-	border-top: 1px solid rgba(128, 128, 128, 0.18);
+	border-top: 1px solid var(--hr-edge);
 }
 .hc-dirty {
 	font-size: 0.86em;
-	color: #d9a13b;
+	color: var(--hr-tone-lock-closed);
 }
 
-/* the three display states, as a radio list */
+/* the three display states, as a radio list. Chosen = the hidden tone as
+ * glass, the same signal every other chosen thing uses. */
 .hc-modes {
 	display: flex;
 	flex-direction: column;
@@ -529,15 +760,15 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 	gap: 0.5em;
 	cursor: pointer;
 	padding: 0.3em 0.45em;
-	border-radius: 5px;
+	border-radius: 8px;
 	border: 1px solid transparent;
 }
 .hc-mode-radio:hover {
-	background: rgba(128, 128, 128, 0.1);
+	background: color-mix(in srgb, currentColor 7%, transparent);
 }
 .hc-mode-radio:has(input:checked) {
-	border-color: rgba(92, 196, 106, 0.5);
-	background: rgba(92, 196, 106, 0.08);
+	border-color: color-mix(in srgb, var(--hr-tone-hidden) 35%, transparent);
+	background: color-mix(in srgb, var(--hr-tone-hidden) 10%, transparent);
 }
 .hc-mode-radio > span {
 	display: flex;
@@ -562,10 +793,10 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 .hc-label-input {
 	font: inherit;
 	font-size: 0.95em;
-	padding: 0.3em 0.5em;
-	border-radius: 4px;
-	border: 1px solid rgba(128, 128, 128, 0.5);
-	background: rgba(0, 0, 0, 0.12);
+	padding: 4px 7px;
+	border-radius: 8px;
+	border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+	background: color-mix(in srgb, currentColor 6%, transparent);
 	color: inherit;
 	min-width: 14em;
 }
@@ -582,12 +813,12 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 	flex-wrap: wrap;
 	padding: 0.45em 0.5em;
 	margin: 0.35em 0 0;
-	border-radius: 5px;
-	background: rgba(128, 128, 128, 0.1);
+	border-radius: 10px;
+	background: color-mix(in srgb, currentColor 5%, transparent);
 }
 .hc-live {
-	background: rgba(92, 196, 106, 0.1);
-	border: 1px dashed rgba(92, 196, 106, 0.45);
+	background: color-mix(in srgb, var(--hr-tone-hidden) 9%, transparent);
+	border: 1px dashed color-mix(in srgb, var(--hr-tone-hidden) 45%, transparent);
 	margin-bottom: 0.35em;
 }
 .hc-preview-cap,
@@ -604,8 +835,8 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 	gap: 0.35em;
 	font-weight: 500;
 	padding: 0.1em 0.4em;
-	border-radius: 4px;
-	background: rgba(0, 0, 0, 0.14);
+	border-radius: 6px;
+	background: color-mix(in srgb, currentColor 8%, transparent);
 	min-width: 5em;
 }
 .hc-preview-row .hc-caret {
@@ -637,13 +868,10 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 	align-items: center;
 	gap: 0.75em;
 	padding: 0.4em 0.6em;
-	border-radius: 5px;
-}
-.hc-row:nth-child(even) {
-	background: rgba(128, 128, 128, 0.07);
+	border-radius: 8px;
 }
 .hc-row:hover {
-	background: rgba(128, 128, 128, 0.14);
+	background: color-mix(in srgb, currentColor 7%, transparent);
 }
 .hc-row.hc-is-hidden .hc-name {
 	opacity: 0.65;
@@ -662,21 +890,30 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 	white-space: nowrap;
 }
 .hc-row .hc-act {
+	--tone: currentColor;
 	cursor: pointer;
 	font: inherit;
-	font-size: 0.88em;
-	padding: 0.15em 0.7em;
-	border-radius: 4px;
-	border: 1px solid rgba(128, 128, 128, 0.45);
+	font-size: 0.72em;
+	line-height: 1.1;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	padding: 4px 8px;
+	border-radius: 7px;
+	border: 0;
 	background: transparent;
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent);
 	color: inherit;
-	min-width: 4.2em;
+	min-width: 4.6em;
 }
 .hc-row .hc-act:hover {
-	background: rgba(128, 128, 128, 0.18);
+	background: color-mix(in srgb, currentColor 10%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 38%, transparent);
 }
 .hc-row.hc-is-hidden .hc-act {
-	border-color: rgba(120, 175, 255, 0.6);
+	--tone: var(--hr-tone-hidden);
+	color: var(--tone);
+	background: color-mix(in srgb, var(--tone) 12%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 32%, transparent);
 }
 .hc-empty {
 	padding: 0.9em 0.6em;
@@ -718,6 +955,21 @@ html[data-hc-bar="closed"] .rs-bar > *:not(.hc-bar-toggle) {
 .hc-details dd {
 	margin: 0;
 	word-break: break-all;
+}
+
+/* ---- the right-click items -------------------------------------------
+ * The app's menus are rows that take the tone of what they do on hover, not
+ * a grey wash. Nothing here is sized: the menu owns its geometry.
+ */
+.hc-ctx-item {
+	gap: 0.45em;
+	border-radius: 6px;
+}
+.hc-ctx-item:hover {
+	background: color-mix(in srgb, var(--hr-tone-hidden) 14%, transparent);
+}
+.hc-ctx-sep {
+	border-top: 1px solid var(--hr-edge);
 }
 
 /* narrow screens: let the row wrap rather than squeeze the name */

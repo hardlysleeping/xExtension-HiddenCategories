@@ -381,10 +381,15 @@
 		tog.type = 'button';
 		tog.id = 'hc-bar-toggle';
 		tog.className = 'hc-bar-toggle';
+		// The caret is the app's own fold handle: one 11px chevron on the bar's
+		// centre line. The direction is drawn by the stylesheet (rotated when
+		// the bar is open), so the glyph never has to change with the state.
 		var drawToggle = function () {
 			var closed = root.getAttribute('data-hc-bar') === 'closed';
 			tog.innerHTML = '<span class="hc-caret" aria-hidden="true">'
-				+ (closed ? '\u25B8' : '\u25BE') + '</span>';
+				+ '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+				+ ' stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"'
+				+ ' width="11" height="11"><path d="M6 9l6 6 6-6"/></svg></span>';
 			tog.title = closed ? 'Show the sidebar controls' : 'Hide the sidebar controls';
 			tog.setAttribute('aria-label', tog.title);
 			tog.setAttribute('aria-expanded', closed ? 'false' : 'true');
@@ -597,6 +602,9 @@
 		var chip = document.createElement('span');
 		chip.className = 'hc-chip';
 		chip.textContent = HC.mode === 'strict' ? 'enforced' : 'visual';
+		// read by the stylesheet only: strict writes the visibility to your
+		// feeds, so its badge takes the strong tone instead of plain ink
+		chip.setAttribute('data-hc-chip', HC.mode === 'strict' ? 'strict' : 'visual');
 		chip.title = HC.mode === 'strict'
 			? 'Feeds in these categories have FreshRSS\'s "show in its category" visibility.'
 			: 'Nothing is written to your feeds; this is filtered in the browser.';
@@ -659,30 +667,6 @@
 		li.appendChild(ul);
 		tree.appendChild(li);
 	}
-
-	// ---- 7a. the banner: says the stream is filtered, one click out -------
-	function buildBanner() {
-		if (locked || view !== 'only') { return; }
-		var stream = document.getElementById('stream');
-		if (!stream || !stream.parentNode) { return; }
-		if (document.getElementById('hc-banner')) { return; }
-
-		var bar = document.createElement('div');
-		bar.id = 'hc-banner';
-		bar.className = 'hc-banner';
-		bar.innerHTML = '<span>Showing only your hidden categories \u2014 '
-			+ cats.length + ' hidden.</span>';
-
-		var off = document.createElement('button');
-		off.type = 'button';
-		off.textContent = 'Hide';
-		off.addEventListener('click', function () {
-			post({ act: 'view', to: 'hidden' });
-		});
-		bar.appendChild(off);
-		stream.parentNode.insertBefore(bar, stream);
-	}
-
 
 	// ---- 7b. subscription management: a Hide button per category box -----
 	//
@@ -819,7 +803,6 @@
 		markAll();
 		buildButton();
 		buildHiddenSection();
-		buildBanner();
 		buildSubscriptionButtons();
 		attachRightClick();
 		watch();

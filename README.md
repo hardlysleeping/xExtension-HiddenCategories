@@ -2,7 +2,7 @@
 
 Part of [hardlysleeping's FreshRSS extensions](https://github.com/hardlysleeping/freshrss-extensions) — see the hub for everything else.
 
-> **Companion: [Favorite Categories](https://github.com/hardlysleeping/xExtension-FavoriteCategories)** does the opposite job. Its star (or pin) button narrows the sidebar and stream *down to* a few categories that you mark as favorites (`Mixed` → `Just Favorites` → `Hide Favorites`). Use it when you have too many categories and want to read only a handful of them, rather than putting some away.
+> **Companion: [Pinned Categories](https://github.com/hardlysleeping/xExtension-FavoriteCategories)** does the opposite job. Its pin button narrows the sidebar and stream *down to* a few categories you have pinned — or to everything except them (`Mixed` → `Just Pinned` → `Hide pinned`). Use it when you have too many categories and want to read only a handful of them, rather than putting some away.
 >
 > The two extensions don't conflict, and neither one needs the other. Both hide rows when their filter is on, but they never target the same one: Favorite Categories skips any row that is already hidden, so a category that is both hidden and favorited stays hidden. When you install both, their buttons share one row above the sidebar: the two labelled buttons — this extension's eye and the favorites button — split the available width evenly, and the icon-only lock keeps its own narrow width beside them.
 >
@@ -21,6 +21,22 @@ feeds) or to collapse the folder (which still floods the main stream). This exte
 missing switch.
 
 Nothing is deleted, renamed or moved, and no subscription is ever touched.
+
+## What it looks like
+
+![The controls above the sidebar, on a dark theme](docs/look-dark.png)
+
+One glass band sits above the tree: the eye, the amber lock, and — when Pinned Categories is
+installed too — its pin button. Hidden categories carry a filled `HIDDEN` pill on their row, and
+the extension's own row lists them with a count and a badge that says whether the hiding is
+enforced on the server or only in this browser.
+
+![The same controls on a light theme](docs/look-light.png)
+
+The settings page uses the same shapes: filled pills for a state, one quiet ring around a
+secondary control, and the app's orange on the one button that saves.
+
+![The settings page](docs/look-settings.png)
 
 ## Install
 
@@ -48,7 +64,8 @@ feeds and on an empty one.
 1. Click **Hide** next to a category. You can do this in the extension's settings, on the category
    box under **Subscription management**, or by right-clicking the category in the sidebar (that
    last option needs the [RightClickActions](#right-click-item-needs-another-extension) extension).
-2. A button with a green eye appears above the sidebar. Click it to cycle through three views.
+2. A band appears above the sidebar: an eye, an amber lock, and a `Hidden` count row. Click the
+   eye to cycle through three views.
 3. To get everything back, unhide the category or press **Restore everything now**.
 
 ## Pick a mode
@@ -110,7 +127,7 @@ cache off, or clear it, to see the change.
 Hiding never stops fetching. Entries keep arriving and still count as unread. When you unhide a
 category, the whole backlog comes back in every client, not just this browser.
 
-## The green eye
+## The eye
 
 The eye **is** the button, and its icon shows which view you are in. Clicking it cycles through the
 three views:
@@ -201,7 +218,7 @@ that needs encryption at rest, which no FreshRSS extension provides.
 <summary>Pin lock (on by default)</summary>
 
 For one situation: you've hidden something, someone walks up to your unlocked computer, and you
-don't want them clicking the eye. A red lock button sits beside the eye:
+don't want them clicking the eye. An amber lock sits beside the eye:
 
 ![red lock button](docs/lock-button.svg)
 
@@ -344,7 +361,7 @@ The right-click item depends on
 in the first place. This extension only adds *Hide category* and *Show category* to that menu.
 
 **Everything else works without it.** The *Hide* buttons in the settings, the button under
-*Subscription management* and the green eye above the sidebar all work on their own; only the
+*Subscription management* and the eye above the sidebar all work on their own; only the
 right-click route needs another extension. Without Right Click Actions, FreshRSS has no right-click
 menu anywhere, so nothing is missing. This extension never modifies that one. It adds a menu item
 only when the menu exists.

@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">
-  <rect x="0.75" y="0.75" width="38.5" height="38.5" rx="4" fill="#222" stroke="#555"/>
-  <g fill="none" stroke="#e06c5a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(8,8)">
+  <!-- Mirrors the real seat in static/hidden.css: the lock's amber at 11% as
+       the face, a 1px ring in the same tone at 32%, an 8px corner. -->
+  <rect x="0.5" y="0.5" width="39" height="39" rx="8" ry="8"
+        fill="#e6b93f" fill-opacity="0.11"
+        stroke="#e6b93f" stroke-opacity="0.32" stroke-width="1"/>
+  <g fill="none" stroke="#e6b93f" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(8,8)">
     <rect x="4.5" y="10.5" width="15" height="10" rx="2"/>
     <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>
   </g>

@@ -1,17 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 40" width="210" height="40">
   <!-- Mirrors the real rule in static/hidden.css:
-       content:"hidden" uppercased by text-transform, font-size 0.62em of the ~15px
-       sidebar title, letter-spacing 0.05em, opacity 0.7, margin-left 0.45em,
-       padding 0 0.3em, border 1px solid currentColor, border-radius 3px,
-       background transparent.
-       No backdrop rectangle: the tag has no fill in reality, and painting one here
-       made the illustration look like a filled pill on the dark README. -->
+       content:"hidden" uppercased by text-transform, 9.5px, letter-spacing
+       0.06em, weight 500, padding 0 6px, border-radius 4px, a filled wash of
+       the hidden tone at 20% with the tone as the text colour. -->
   <text x="2" y="26" font-family="-apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
-        font-size="15" fill="#bbb">Comics</text>
-  <g opacity="0.7">
-    <rect x="68" y="11" width="52" height="16" rx="3" ry="3"
-          fill="none" stroke="#bbb" stroke-width="1"/>
-    <text x="72.5" y="22.6" font-family="-apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
-          font-size="9.3" letter-spacing="0.47" fill="#bbb">HIDDEN</text>
+        font-size="15" fill="#bbb">Longform</text>
+  <g>
+    <rect x="82" y="10.5" width="52" height="17" rx="4" ry="4"
+          fill="#e5484d" fill-opacity="0.2"/>
+    <text x="88" y="23" font-family="-apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif"
+          font-size="9.5" font-weight="500" letter-spacing="0.57" fill="#e5484d">HIDDEN</text>
   </g>
 </svg>
