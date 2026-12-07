@@ -94,6 +94,16 @@ final class HiddenCategoriesStore
 		try {
 			$this->pdo();
 		} catch (Throwable $e) {
+			// Only real corruption justifies setting the file aside. Anything
+			// else — locked, busy, full disk, permissions — leaves the data
+			// perfectly readable, so report it and keep the store untouched:
+			// rotating the file for a transient failure silently throws away
+			// every hidden category and the passcode.
+			if (!$this->looksCorrupt($e)) {
+				$this->error = 'state database is temporarily unavailable ('
+					. $e->getMessage() . '); nothing was changed, try again';
+				return false;
+			}
 			// A corrupt file is the one failure that can be repaired without
 			// losing anything a later step cannot rebuild: set it aside and start
 			// a fresh one. Say so loudly rather than silently forgetting.
@@ -120,6 +130,8 @@ final class HiddenCategoriesStore
 			$this->error = 'state schema failed: ' . $e->getMessage();
 			return false;
 		}
+		// One copy a day, so a future mishap is a restore instead of a loss.
+		$this->backupOnceADay();
 		// The file is created by whichever process opened it first (often a CLI
 		// run as root). Make it writable for the web server too, and for the
 		// WAL sidecar files SQLite creates next to it.
@@ -141,12 +153,94 @@ final class HiddenCategoriesStore
 			PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
 			PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
 		]);
-		$pdo->exec('PRAGMA journal_mode=WAL');
-		$pdo->exec('PRAGMA busy_timeout=3000');
-		// prove it is a readable database before anyone trusts it
-		$pdo->query('SELECT count(*) FROM sqlite_master')->fetchColumn();
+		// Wait for a competing writer BEFORE anything that needs a lock. This
+		// used to happen after the journal-mode switch, so two simultaneous
+		// requests (the app syncing while the web UI loads) could fail the very
+		// first statement with "database is locked".
+		$pdo->exec('PRAGMA busy_timeout=5000');
+		// WAL is an optimisation, not a requirement: a busy database must never
+		// be mistaken for a broken one.
+		try {
+			$pdo->exec('PRAGMA journal_mode=WAL');
+		} catch (Throwable $e) {
+			// stay in the journal mode the file already has
+		}
+		// Prove it is a readable database before anyone trusts it. A lock is
+		// transient and must be retried, not reported as corruption.
+		$ok = false;
+		$last = null;
+		for ($attempt = 0; $attempt < 3; $attempt++) {
+			try {
+				$pdo->query('SELECT count(*) FROM sqlite_master')->fetchColumn();
+				$ok = true;
+				break;
+			} catch (Throwable $e) {
+				$last = $e;
+				usleep(250000);
+			}
+		}
+		if (!$ok) {
+			throw $last ?? new RuntimeException('state database is unreadable');
+		}
 		$this->pdo = $pdo;
 		return $pdo;
+	}
+
+	/**
+	 * Is this failure real corruption, or a transient condition that will clear?
+	 *
+	 * Only SQLITE_CORRUPT (11) and SQLITE_NOTADB (26) justify setting the file
+	 * aside. A busy/locked database (5/6), a full disk (13), an I/O error (10)
+	 * or a permissions problem all leave the data perfectly readable — rotating
+	 * the store for one of those destroys a working setup for no reason.
+	 */
+	private function looksCorrupt(Throwable $e): bool
+	{
+		$code = $e instanceof PDOException ? (int)($e->errorInfo[1] ?? 0) : 0;
+		if (in_array($code, [11, 26], true)) {
+			return true;
+		}
+		$message = strtolower($e->getMessage());
+		foreach (['malformed', 'not a database', 'file is encrypted'] as $needle) {
+			if (strpos($message, $needle) !== false) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * One copy of the store per day, for the last five days.
+	 *
+	 * The data here is the user's own work and cannot be rebuilt from anywhere
+	 * else: if something does go wrong, yesterday's copy is the difference
+	 * between "re-hide a few categories" and "everything is gone".
+	 */
+	private function backupOnceADay(): void
+	{
+		try {
+			if (!is_file($this->path) || (int)@filesize($this->path) <= 16384) {
+				return;   // empty store: nothing worth copying
+			}
+			$dst = $this->path . '.bak-' . date('Ymd');
+			if (is_file($dst)) {
+				return;
+			}
+			try {
+				$this->pdo()->exec('PRAGMA wal_checkpoint(TRUNCATE)');
+			} catch (Throwable $e) {
+				// another reader holds it; the copy is still usable
+			}
+			@copy($this->path, $dst);
+			$all = glob($this->path . '.bak-*') ?: [];
+			sort($all);
+			$stale = array_slice($all, 0, max(0, count($all) - 5));
+			foreach ($stale as $old) {
+				@unlink($old);
+			}
+		} catch (Throwable $e) {
+			// a backup that cannot be taken must never break the request
+		}
 	}
 
 	private function createSchema(): void

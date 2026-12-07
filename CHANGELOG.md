@@ -2,6 +2,16 @@
 
 Newest first. These version numbers match the [releases page](https://github.com/hardlysleeping/xExtension-HiddenCategories/releases).
 
+**1.5.21** — the state store can no longer be thrown away for a reason that is not corruption.
+
+The store rotated itself aside and started empty whenever opening it threw *anything*: `busy_timeout` was set after the journal-mode switch, so a second request arriving while the first was writing could fail `PRAGMA journal_mode=WAL` with "database is locked", and that one transient error was treated as a corrupt file. On a live instance this wiped 1516 hidden categories and the passcode in one page load, and the file it set aside was completely intact.
+
+Now: the busy timeout is set before any statement that needs a lock, the WAL switch is optional and cannot fail the open, a locked read is retried three times, and the file is only ever set aside for real corruption (`SQLITE_CORRUPT`, `SQLITE_NOTADB`, "malformed", "not a database"). Everything else reports "temporarily unavailable, nothing was changed" and leaves the store alone.
+
+Also new: one copy of the store per day, keeping five (`state.sqlite.bak-YYYYMMDD`), taken only when the store holds data. A future mishap is then a restore instead of a loss.
+
+Nothing to migrate; an existing store is used as-is.
+
 **1.5.20** — the Hide button stops colliding with a sibling's button in subscription management.
 
 FreshRSS styles *every* `.btn` inside a category box's header as an absolutely positioned toggle — that
